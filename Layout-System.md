@@ -1,5 +1,3 @@
-# Layout System
-
 The layout system in Dashbrew allows you to organize your dashboard components in a flexible, responsive manner. Understanding how layouts work is key to creating well-structured dashboards that adapt to different terminal sizes.
 
 ## Layout Structure 
