@@ -16,7 +16,6 @@ Dashbrew is built with Go and uses the Charm libraries (Bubble Tea, Lip Gloss) t
 
 ## Wiki Navigation
 
-
 - [**Layout System**]()
 - **Components**
   - [Text Component]()
@@ -30,3 +29,25 @@ Dashbrew is built with Go and uses the Charm libraries (Bubble Tea, Lip Gloss) t
   - [Keyboard Shortcuts]()
   - [Command Line Options]()
   - [Tips and Tricks]()
+
+## Dashboard Anatomy
+
+A Dashbrew dashboard consists of:
+
+1. **Components**: Individual UI elements that display data (text, lists, charts, etc.)
+1. **Containers**: Layout elements that organize components
+1. **Data Sources**: Where components get their information (scripts, APIs, files)
+1. **Styling**: Visual appearance settings
+
+Each of these elements is configured in your `dashboard.json` file, which defines the entire structure and behavior of your dashboard.
+
+## Examples
+
+ToDo :(
+
+## Need Help?
+
+If you have questions or issues not covered in the wiki:
+
+- [Check Existing Issues](https://github.com/rasjonell/dashbrew/issues?q=is%3Aissue)
+- [Open an Issue](https://github.com/rasjonell/dashbrew/issues/new)
