@@ -1,0 +1,32 @@
+# Welcome to the Dashbrew Wiki
+
+Dashbrew is a highly customizable terminal dashboard application that allows you to create beautiful, interactive terminal-based dashboards. With Dashbrew, you can monitor systems, track tasks, visualize data, and more - all from your terminal.
+
+![Dashbrew Screenshot](https://github.com/rasjonell/dashbrew/raw/master/screen.gif)
+
+## About Dashbrew
+
+Dashbrew is built with Go and uses the Charm libraries (Bubble Tea, Lip Gloss) to create rich terminal user interfaces. It's designed to be:
+
+* Modular: Mix and match different component types
+* Flexible: Create custom layouts with containers
+* Data-driven: Connect to APIs, scripts, or files
+* Responsive: Adjusts to terminal size
+* Interactive: Navigate between components, refresh data, and more
+
+## Wiki Navigation
+
+
+- [**Layout System**]()
+- **Components**
+  - [Text Component]()
+  - [List Component]()
+  - [Todo Component]()
+  - [Chart Component]()
+  - [Table Component]()
+  - [Histogram Component]()
+- [**Configuration**]()
+- [**Usage**]()
+  - [Keyboard Shortcuts]()
+  - [Command Line Options]()
+  - [Tips and Tricks]()
