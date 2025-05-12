@@ -16,7 +16,9 @@ Dashbrew is built with Go and uses the Charm libraries (Bubble Tea, Lip Gloss) t
 
 ## Wiki Navigation
 
-- [**Layout System**]()
+- [**Layout System**](https://github.com/rasjonell/dashbrew/wiki/Layout-System)
+  - [Common Layout Patterns](https://github.com/rasjonell/dashbrew/wiki/Layout-System#common-layout-patterns)
+  - [Tips for effective layouts](https://github.com/rasjonell/dashbrew/wiki/Layout-System#tips-for-effective-layouts)
 - **Components**
   - [Text Component]()
   - [List Component]()
