@@ -26,10 +26,7 @@ Dashbrew is built with Go and uses the Charm libraries (Bubble Tea, Lip Gloss) t
   - [Chart Component](https://github.com/rasjonell/dashbrew/wiki/Components#chart-component)
   - [Table Component](https://github.com/rasjonell/dashbrew/wiki/Components#table-component)
   - [Histogram Component](https://github.com/rasjonell/dashbrew/wiki/Components#histogram-component)
-- [**Configuration**]()
-- [**Usage**]()
-  - [Command Line Options]()
-  - [Tips and Tricks]()
+- [**Styling Options**](https://github.com/rasjonell/dashbrew/wiki/Styling-Options)
 
 ## Dashboard Anatomy
 
