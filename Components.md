@@ -1,261 +1,251 @@
-Components are the building blocks of your Dashbrew dashboard. Each component represents a specific visualization or interaction type, allowing you to display and interact with different kinds of data.
+Components are the building blocks of your dashboard. Each component renders one kind of visualization and pulls its data from a script, an HTTP API, or a file.
 
-## Component Overview
+## Component overview
 
-Dashbrew currently supports the following component types:
+|Type|Description|Focusable|Add-mode|Bindings|
+|-|-|-|-|-|
+|`text`|Scrollable text content|✓|✗|✓|
+|`list`|Filterable, navigable list|✓|✗|✓|
+|`todo`|Interactive task list backed by a file|✓|✓|✓|
+|`chart`|Line chart for numeric series|✓|✗|✓|
+|`table`|Tabular data with columns|✓|✗|✓|
+|`histogram`|Horizontal bar chart for distributions|✓|✗|✓|
 
-|Component Type|Description|Interactive|Add Support|
-|-|-|-|-|
-|text|Displays text content with scrolling|Yes|No|
-|list|Shows items in a scrollable list|Yes|No|
-|todo|Interactive todo list with completion tracking|Yes|Yes|
-|chart|Line charts for numerical data|Yes|No|
-|table|Tabular data with columns|Yes|No|
-|histogram|Bar chart for distribution data|Yes|No|
+## Common properties
 
-## Common Properties
-
-All components share these base properties:
+Every component sits inside a `{"type": "component", "component": {...}}` wrapper inside a container. The inner object accepts these fields:
 
 ```jsonc
 {
   "type": "component",
+  "flex": 1,
   "component": {
-    "type": "TYPE_NAME",  // Required: text, list, todo, chart, table, or histogram
-    "title": "Component Title",  // Optional: header text
-    "id": "unique-id",  // Optional: custom identifier
-    "data": {
-      // Data source configuration (varies by component)
-    }
+    "type": "TYPE_NAME",            // required: text | list | todo | chart | table | histogram
+    "title": "Component Title",      // optional: rendered in the title cell
+    "icon": "📊",                    // optional: prepended to the title with a space
+    "titleAlign": "left",            // optional: "left" (default) | "center" | "right"
+    "id": "unique-id",               // optional: stable identifier (auto-generated otherwise)
+    "data": { /* per-type data source */ },
+    "bindings": [ /* see Actions and Bindings */ ],
+    "style": { /* per-component style overrides, see below */ }
   }
 }
 ```
 
-## Data Sources
+### `titleAlign` and the title cell
 
-Most components can fetch data from different sources:
+The title cell's borders adapt to where the title is anchored:
 
-- **Script**: Run a shell command to get data
-- **API**: Fetch data from a web endpoint
-- **File**: Read data from a local file (primarily for todo component)
+|`titleAlign`|Border edges drawn|
+|-|-|
+|`"left"` (default)|right + bottom (anchored to the left edge)|
+|`"center"`|left + right + bottom (free-floating)|
+|`"right"`|left + bottom (anchored to the right edge)|
+
+### `icon`
+
+Any literal glyph. Prepended to the title text with a space. Use emoji, geometric Unicode, Nerd-Font glyphs, whatever your terminal renders.
+
+```jsonc
+{ "icon": "📈", "title": "Load" }            // → 📈 Load
+{ "icon": "⚡", "title": "System" }          // → ⚡ System
+{ "icon": "▦", "title": "Distribution" }    // → ▦ Distribution
+```
+
+### `id`
+
+Optional. If omitted, dashbrew derives a stable id from the component's pointer. Always set it explicitly if you reference the pane from anywhere else (your own scripts, future cross-pane features).
+
+### Focused-pane title accent
+
+When a pane has focus, its title text is rendered bold and in the active `borderFocused` color, and the right + bottom (or left + bottom, for right-aligned) edges of the title cell repaint in the same color. This works out of the box from the active theme; no per-component config required.
+
+## Data sources
+
+`data.source` selects the data backend:
+
+|`source`|How data is fetched|Other `data` fields|
+|-|-|-|
+|`"script"`|Run a shell command via `sh -c`, capture combined output|`command`, `refresh_interval`, optional `caption`|
+|`"api"`|HTTP GET; optional JSONPath extraction|`url`, `json_path`, `refresh_interval`, optional `caption`|
+|file path|For `todo` only: read the file directly|`source` itself is the file path|
 
 ```jsonc
 "data": {
-  "source": "script",  // "script", "api", or file path for todos
-  "command": "echo 'hello world'",  // For script source
+  "source": "script",
+  "command": "uptime",
+  "refresh_interval": 5
+}
 
-  "url": "https://api.example.com/data",  // For API source
-  "json_path": "$.data.items",  // Optional: extract specific JSON data
+"data": {
+  "source": "api",
+  "url": "https://api.example.com/data",
+  "json_path": "$.data.items",
+  "refresh_interval": 30,
+  "caption": "Items from /data"
+}
 
-  "refresh_interval": 10,  // Optional: seconds between refresh
-  "caption": "Footer Caption" // Optional: for text and histogram components
+"data": {
+  "source": "./tasks.txt"
 }
 ```
 
-## Text Component
+`refresh_interval` is in seconds. Omit it for a one-shot fetch. While a `replace_pane` action is sticky on a pane, scheduled refreshes are paused for that pane.
 
-Displays text content with scrolling support.
+## Per-component `style`
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/1afb933b-41ab-46a5-8c83-f4e40e0d1467" />
+Each component can override theme roles and the border type just for itself:
 
+```jsonc
+"style": {
+  "borderType": "rounded",
+  "palette": {
+    "border":        "#ff5555",
+    "borderFocused": "#ff79c6",
+    "accent":        "#ff5555"
+  }
+}
+```
 
-**Data Format**
+`palette` accepts any of the role fields (`background`, `foreground`, `dim`, `accent`, `success`, `warning`, `error`, `border`, `borderFocused`). Anything you leave unset falls through to the dashboard's palette, then to the active theme, then to the built-in default. See [Themes](Themes) for the full role list.
 
-The Text component accepts any plain text. Line breaks in the text create new lines in the display.
+Some component types accept extra `style` fields. They are noted in each section below.
 
-**Interaction**
+## Text component
 
-- Arrow keys or `j/k/`: Scroll up/down
-- `Page Up/Down`: Scroll by page
-- `Mouse wheel`: Scroll
+Scrollable text content. Renders the raw output as-is. Wraps to the pane width.
 
-**Examples**
+**Data format.** Any text. Newlines are preserved.
 
-**API Example:**
+**Internal keys.** `up`, `down`, `pgup`, `pgdown`, `home`, `end`, mouse wheel.
+
+**Example.**
 
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "text",
-    "title": "Current Weather",
+    "title": "🌦️ Weather",
     "data": {
       "source": "api",
-      "url": "https://wttr.in/Yerevan?format=3",
+      "url": "https://wttr.in/Yerevan?format=4",
       "refresh_interval": 300
     }
   }
 }
 ```
 
-**File Content Example:**
-```jsonc
-{
-  "type": "component",
-  "component": {
-    "type": "text",
-    "title": "Long Text File",
-    "data": {
-      "source": "script",
-      "command": "cat ./dashboard.json",
-      "refresh_interval": 5,
-      "caption": "dashboard.json content"
-    }
-  }
-}
-```
+## List component
 
-## List Component
+Scrollable, fuzzy-filterable list backed by bubbles/list.
 
-The List component displays items in a scrollable, filterable list. It's useful for displaying collections of items, command outputs that generate multiple lines, or API responses.
+**Data format.**
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/0bd8cf98-abe2-4afc-b572-4dca7d5de44e" />
+- Plain text: each non-empty line becomes an item.
+- JSON array: each array element becomes an item (stringified).
 
+**Internal keys.** `up`, `down`, `/`, `enter`. Filter mode keeps `Esc` for cancelling the filter.
 
-**Data Format**
+**Example.**
 
-The List component can parse data in these formats from `script` and `api` sources:
-
-- Plain text: Each non-empty line becomes a list item
-- JSON array: Each array element becomes a list item
-
-**Interaction**
-
-- Arrow keys or `j/k/`: Scroll up/down
-- `g`/`G`: Scroll to Top/Bottom
-- `/`: Filter list items
-- `Escape`: Exit filter mode
-
-**Examples**
-
-**API Example**
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "list",
-    "title": "User Names",
-    "data": {
-      "source": "api",
-      "url": "https://jsonplaceholder.typicode.com/users",
-      "json_path": "$[*].name"
-    }
-  }
-}
-```
-
-**Command Output Example**
-```jsonc
-{
-  "type": "component",
-  "component": {
-    "type": "list",
-    "title": "Directory Listing",
+    "title": "🔧 Top processes",
     "data": {
       "source": "script",
-      "command": "ls -la | tail -n +2"
+      "command": "ps -A -o pcpu=,comm= | sort -rnk1 | head -10",
+      "refresh_interval": 3
     }
   }
 }
 ```
 
-## ToDo Component
+## Todo component
 
-The Todo component provides an interactive task list with support for adding new items and toggling completion status. Tasks are stored in a text file.
+Interactive task list backed by a text file.
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/57ce3c57-9f82-41da-a339-4b8f7fd98aad" />
+**Data format.** A plain-text file with one task per line. Lines starting with `-` are open; lines starting with `+` are done. Everything else is ignored.
 
-**Data Format**
+```
+- finish work
++ laundry
++ dishes
+```
 
-Todo data is stored in a simple text file:
+**Rendering.** Open items show as `[ ] title`. Done items show as `[✓] title` with the checkmark in the active `success` color, and the title text rendered struck-through and faint.
 
-- Lines starting with `-` are incomplete tasks
-- Lines starting with `+` are completed tasks
-- Example:
-  ```
-  - Buy groceries (incomplete)
-  + Clean room (completed)
-  ```
+**Internal keys.** `space` toggles, `delete` / `d` / `D` removes, `enter` and `backspace` are used inside add-mode.
 
-**Interaction**
+**Add-mode.** Press `A` (or `a`) to open the centered "New ToDo:" prompt. Type to add, `Enter` submits, `Esc` cancels. See [Keyboard and UI](Keyboard-and-UI#the-todo-add-mode-prompt) for the full behavior.
 
-- Arrow keys or `j/k/`: Scroll up/down
-- `g`/`G`: Scroll to Top/Bottom
-- `Space` Toggle completion status
-- `/`: Filter list items
-- `Escape`: Exit filter mode
-- `a` Add new ToDo Item
-- `d` Delete selected item
+**Bindings.** `output_as: "inherit"` is not supported on todo (the data path is file-based, not stdout-based) and is rejected at config load.
 
-**Examples***
+**Example.**
 
-**Basic ToDo List**
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "todo",
-    "title": "Work Tasks",
-    "data": {
-      "source": "./work.txt"
-    }
+    "title": "📋 My ToDo List",
+    "data": { "source": "./todo.txt" }
   }
 }
 ```
 
-## Chart Component
+## Chart component
 
-The Chart component displays numerical data as line charts. It's perfect for visualizing trends, metrics, and time-series data.
+Line chart for numeric series. Backed by `guptarohit/asciigraph`.
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/55c27045-e5bd-4699-a1be-85de52255d7c" />
-
-**Data Format**
-The Chart component accepts:
+**Data format.**
 
 - JSON array of numbers: `[1, 5, 3, 8, 2]`
-- Plain text with one number per line:
-  ```
-  1
-  5
-  3
-  8
-  2
-  ```
+- Plain text with one number per line.
 
-**Special Properties**
+**Theming.** Series, axis, label, and caption colors are pulled from the active palette: the chart line uses `accent`, while axis/label/caption use `dim`. The closest ANSI-256 color is used for asciigraph compatibility.
 
-- `refresh_mode`:
-  - `replace`: Replaces data on refresh (default)
-  - `append`: Adds new data points to existing ones
-- `caption`: Optional text shown below the chart
+**Special fields.**
 
-**Examples**
+|Field|Default|Description|
+|-|-|-|
+|`refresh_mode`|`"replace"`|`"append"` appends each fetch's output to the existing series instead of replacing it. Use for live trends.|
+|`caption`|none|Text rendered below the plot|
 
-**Memory Usage Chart**
+**Internal keys.** None. Chart is fully available for bindings.
+
+**Examples.**
+
+Append-mode load average:
+
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "chart",
-    "title": "Memory Usage",
+    "title": "📈 Load",
     "data": {
       "source": "script",
-      "command": "memory_pressure | grep \"System-wide memory free percentage\" | awk '{print 100-$5}'",
-      "refresh_interval": 1,
+      "command": "uptime | grep -oE '[0-9]+\\.[0-9]+' | head -1",
+      "refresh_interval": 2,
       "refresh_mode": "append",
-      "caption": "Memory % Used"
+      "caption": "1-minute load average · live append"
     }
   }
 }
 ```
 
-**API Data Chart**
+Replace-mode metrics from an API:
+
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "chart",
-    "title": "API Response Times",
+    "title": "Response times",
     "data": {
       "source": "api",
       "url": "https://example.com/metrics/response_times",
@@ -266,159 +256,123 @@ The Chart component accepts:
 }
 ```
 
-## Table Component
+## Table component
 
-The Table component displays structured data in a tabular format with defined columns. It's ideal for displaying datasets with multiple attributes per item.
+Tabular data with typed columns.
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/c89768e7-bed6-41ab-89df-1d414e0a560f" />
+**Data format.** JSON only.
 
-**Data Formats**
+- Array of objects: each object is a row, columns map to fields by `field` name.
+- Array of arrays: each inner array is a row, columns map positionally.
 
-The Table component accepts:
+**Column configuration.** Each entry of `data.columns` accepts:
 
-- JSON array of objects: Each object is a row, properties map to columns
-- JSON Array of arrays: Each inner array is a row with values for each column
+|Field|Required|Description|
+|-|-|-|
+|`label`|yes|Column header text|
+|`field`|for object rows|JSON key to read from each row object|
+|`flex`|optional|Relative column width within the pane (default 1)|
 
-**Column Configuration**
+**Theming.** The header row is rendered bold + in `accent`. The selected row is rendered bold + in `accent`. Other cells use the terminal default foreground.
 
-Each column accepts:
+**Internal keys.** `up`, `down`, `pgup`, `pgdown`, `home`, `end`.
 
-- `label`: (Required) Column header text
-- `field`: (Optional) Property name (for JSON objects)
-- `flex`: (Optional) Relative width (higher numbers get more space)
+**Example.**
 
-**Interaction**
-
-- Arrow keys or `j/k/`: Scroll up/down
-- `g`/`G`: Scroll to Top/Bottom
-
-**Examples**
-
-**API Users Table**
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "table",
-    "title": "User Information",
+    "title": "📋 Posts",
     "data": {
       "source": "api",
-      "url": "https://jsonplaceholder.typicode.com/users",
+      "url": "https://jsonplaceholder.typicode.com/todos",
       "columns": [
-        {
-          "label": "ID",
-          "field": "id",
-          "flex": 1
-        },
-        {
-          "label": "Name",
-          "field": "name",
-          "flex": 3
-        },
-        {
-          "label": "Email",
-          "field": "email",
-          "flex": 4
-        }
+        { "flex": 1, "label": "User",  "field": "userId"    },
+        { "flex": 5, "label": "Title", "field": "title"     },
+        { "flex": 2, "label": "Done",  "field": "completed" }
       ]
     }
   }
 }
 ```
 
-## Histogram Component
+## Histogram component
 
-The Histogram component displays distribution data as horizontal bar charts. It's excellent for frequency distributions, categorized metrics, or any key-value data where values represent quantities.
+Horizontal bar chart for distributions.
 
-<img width="977" alt="image" src="https://github.com/user-attachments/assets/ec1e3856-7b00-4068-bdcf-ee9a3e586793" />
+**Data format.**
 
-**Data Format**
+- JSON object: keys are labels, values are counts. `{"apple": 3, "banana": 5}`.
+- Plain text with `label: count` pairs, one per line.
+- Plain text with one label per line (the component will count occurrences).
 
-The Histogram accepts data in these formats:
+**Special `style` fields.** Histogram is the only component with extra style options today:
 
-1. JSON object with key-value pairs (keys are labels, values are counts):
+|Field|Default|Description|
+|-|-|-|
+|`barStyle`|`"single"`|Bar coloring mode (see below)|
+|`barColors`|none|`{ "binKey": "#hex", ... }` used by `barStyle: "map"`|
 
-```jsonc
-{
-  "18-24": 45,
-  "25-34": 78,
-  "35-44": 52,
-  "45-54": 34,
-  "55+": 21
-}
-```
+`barStyle` modes:
 
-2. Plain text with key-value pairs (one per line):
+|Mode|Effect|
+|-|-|
+|`"single"`|Every bar is rendered in the active `accent` color|
+|`"alternate"`|Bars alternate between `accent` and `dim`|
+|`"gradient"`|Each bar is LAB-blended from `dim` (low values) to `accent` (high values) based on `value / maxValue`|
+|`"map"`|Each bar uses the color from `style.barColors[<bin label>]`, falling back to `accent`|
 
-```
-18-24: 45
-25-34: 78
-35-44: 52
-45-54: 34
-55+: 21
-```
+**Internal keys.** Same as text component: `up`, `down`, `pgup`, `pgdown`, `home`, `end`.
 
-3. List of items (the component will count occurrences):
+**Examples.**
 
-```
-apple
-banana
-apple
-orange
-apple
-banana
-```
-
-**Special Properties**
-
-- `caption`: Optional text shown below the histogram
-
-**Examples**
-
-**API Data Example**
-```jsonc
-{
-  "type": "component",
-  "component": {
-    "type": "histogram",
-    "title": "API Response Status",
-    "data": {
-      "source": "api",
-      "url": "https://jsonplaceholder.typicode.com/posts",
-      "json_path": "$.[:15].userId",
-      "refresh_interval": 60,
-      "caption": "User Post Count"
-    }
-  }
-}
-```
+Gradient bars:
 
 ```jsonc
 {
   "type": "component",
   "component": {
     "type": "histogram",
-    "title": "Histogram Data",
+    "title": "📊 Fruit basket",
     "data": {
       "source": "script",
-      "command": "cat ./histogram_data.sh",
-      "refresh_interval": 5
+      "command": "./histogram_data.sh",
+      "refresh_interval": 30
+    },
+    "style": { "barStyle": "gradient" }
+  }
+}
+```
+
+Per-bin custom colors:
+
+```jsonc
+{
+  "type": "component",
+  "component": {
+    "type": "histogram",
+    "title": "Team workload",
+    "data": {
+      "source": "script",
+      "command": "echo 'alice: 7\\nbob: 4\\ncarol: 9'"
+    },
+    "style": {
+      "barStyle": "map",
+      "barColors": {
+        "alice": "#bd93f9",
+        "bob":   "#8be9fd",
+        "carol": "#50fa7b"
+      }
     }
   }
 }
 ```
 
-## Component Interaction
+## See also
 
-All components support basic navigation using:
-
-- `Shift+Arrow Keys` or `Shift` + `H/J/K/L`: Navigate between components
-- `Mouse`: Click to focus a component
-
-Interactive components may support additional actions:
-
-`R`: Refresh data
-`Space`: Toggle item (todo lists)
-`A`: Add new item (todo lists)
-`/`: Filter items (lists)
-`Arrow keys`, `Mouse Scroll`, `h/j/k/l`: Navigate within component content
+- [Actions and Bindings](Actions-and-Bindings) for declaring keyboard bindings on any component
+- [Themes](Themes) for the role-based palette and per-component overrides
+- [Layout System](Layout-System) for arranging components into containers
+- [Keyboard and UI](Keyboard-and-UI) for the full set of internal keys and modes

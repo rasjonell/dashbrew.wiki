@@ -52,7 +52,7 @@ This creates a simple two-panel layout with components side by side.
 
 Dashbrew supports two primary container types:
 
-### 1. Root Contaienr
+### 1. Root Container
 
 The top-level container that holds your entire dashboard. This must be specified in the `layout` field of your configuration:
 
@@ -281,6 +281,39 @@ For example, if three siblings have flex values of 1, 2, and 1 respectively:
 
 ```
 
+## Layout Styling
+
+Two layout knobs live on the dashboard-wide `style` block.
+
+### `style.layout.gap`
+
+Number of whitespace cells inserted between adjacent panes inside row or column containers. Default `0`. The bounding boxes used for click-to-focus and arrow navigation honor the gap, so clicking on the gap area does not focus anything.
+
+```jsonc
+{
+  "style": { "layout": { "gap": 1 } },
+  "layout": {
+    "type": "container",
+    "direction": "row",
+    "children": [
+      { "type": "component", "flex": 1, "component": { "type": "text", "title": "Left" } },
+      { "type": "component", "flex": 1, "component": { "type": "text", "title": "Middle" } },
+      { "type": "component", "flex": 1, "component": { "type": "text", "title": "Right" } }
+    ]
+  }
+}
+```
+
+This produces three side-by-side panes separated by a single cell of whitespace. The available width inside the container is reduced by `gap * (children - 1)` before the flex split runs, so the math stays honest.
+
+### `style.focusMode`
+
+Set to `"highlight"` to render every non-focused pane with the `Faint` attribute applied to its entire output. The focused pane stays bright, which makes focus read at a glance on dense layouts. Defaults to empty (no dimming).
+
+```jsonc
+{ "style": { "focusMode": "highlight" } }
+```
+
 ## Tips for effective Layouts
 
 - **Start simple**: Begin with a basic layout and gradually add complexity
@@ -288,3 +321,5 @@ For example, if three siblings have flex values of 1, 2, and 1 respectively:
 - **Consider terminal size**: Remember that your dashboard needs to work in different terminal dimensions
 - **Balance flex values**: Use meaningful flex proportions (e.g., 1:3 ratio for sidebar:main)
 - **Group related components**: Place related components in the same container
+- **Reserve breathing room**: A `layout.gap` of `1` typically reads better than panes butting directly against each other
+- **Pair with `focusMode: "highlight"`**: Combined with a gap it makes the focused pane visually pop
